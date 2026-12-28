@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geviro Beta — Beta Manager</title>
+    <meta name="description" content="Unduh Geviro Beta Manager dan ikut uji coba awal pengalaman musik tanpa iklan dengan mesin Rust.">
+    <meta property="og:site_name" content="Geviro Beta">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "Geviro Beta",
+      "url": "https://geviro.ardian-ap.my.id/beta"
+    }
+    </script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Prevent dark mode flash (FOUC) by applying theme immediately before body renders -->
+    <script>
+        (function() {
+            const storedTheme = localStorage.getItem('geviro-theme');
+            if (storedTheme === 'dark' || (!storedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+    </script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        accent: {
+                            DEFAULT: '#C2410C', // Warm burnt sienna / editorial accent
+                            light: '#EA580C',
+                            dark: '#9A3412',
+                        },
+                        surface: {
+                            light: '#FAFAFA',
+                            dark: '#0A0A0A',
+                        }
+                    },
+                    letterSpacing: {
+                        tighter: '-0.04em',
+                        tight: '-0.025em',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Custom minimal styles for transitions and subtle blur -->
+    <style>
+        html, body {
+            overflow-x: hidden;
+            max-width: 100%;
+        }
+        body {
+            font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Subtle fade-in reveal */
+        .reveal {
+            opacity: 0;
+            transform: translateY(18px);
+            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Subtle card hover lift */
+        .hover-lift {
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+        }
+        .hover-lift:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.08);
+        }
+        .dark .hover-lift:hover {
+            box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+        }
+
+        /* Gentle ambient glow behind hero card */
+        @keyframes soft-breathe {
+            0%, 100% { transform: scale(1) translate(0, 0); opacity: 0.45; }
+            50% { transform: scale(1.08) translate(6px, -6px); opacity: 0.7; }
+        }
+        .ambient-glow {
+            animation: soft-breathe 7s ease-in-out infinite;
+        }
+
+        /* Smooth mobile menu overlay animation */
+        html.menu-open,
+        body.menu-open {
+            overflow: hidden !important;
+            touch-action: none;
+            overscroll-behavior: none;
+        }
+        #mobile-menu {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(-12px);
+            overscroll-behavior: contain;
+            touch-action: pan-y;
+            transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+                        transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+                        visibility 0.32s;
+        }
+        #mobile-menu.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+        #mobile-menu .mobile-link {
+            opacity: 0;
+            transform: translateY(12px);
+            transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                        transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                        color 0.2s ease;
+        }
+        #mobile-menu.is-open .mobile-link {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        #mobile-menu.is-open nav .mobile-link:nth-child(1) { transition-delay: 0.05s; }
+        #mobile-menu.is-open nav .mobile-link:nth-child(2) { transition-delay: 0.1s; }
+        #mobile-menu.is-open nav .mobile-link:nth-child(3) { transition-delay: 0.15s; }
+        #mobile-menu.is-open nav .mobile-link:nth-child(4) { transition-delay: 0.2s; }
+        #mobile-menu.is-open .mobile-cta { transition-delay: 0.25s; }
+
+        /* Header scroll transition */
+        header.scrolled {
+            background-color: rgba(250, 250, 250, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom-color: rgba(0, 0, 0, 0.06);
+        }
+        .dark header.scrolled {
+            background-color: rgba(10, 10, 10, 0.85);
+            border-bottom-color: rgba(255, 255, 255, 0.08);
+        }
+
+        /* Slot Banner Eksternal */
+        #header-banner {
+            width: 100%;
+            background: transparent;
+            position: relative;
+            z-index: 61;
+        }
+
+        /* Glass effect for header buttons */
+        .glass {
+            position: relative;
+            overflow: hidden;
+            border-radius: 40px;
+            color: #111111;
+            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            background: rgb(255 255 255 / 0.10);
+            -webkit-backdrop-filter: blur(6px) saturate(160%);
+            backdrop-filter: blur(6px) saturate(160%);
+            box-shadow:
+                inset 0 1px 0 rgb(255 255 255 / 0.6),
+                inset 0 -1px 0 rgb(255 255 255 / 0.15),
+                inset 0 0 0 1px rgb(0 0 0 / 0.08),
+                0 10px 30px rgb(0 0 0 / 0.10);
+            transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms ease;
+        }
+        @keyframes glass-bounce {
+            0%   { transform: scale(1); }
+            45%  { transform: scale(1.14); }
+            75%  { transform: scale(0.98); }
+            100% { transform: scale(1); }
+        }
+        .glass.is-pressed {
+            box-shadow:
+                inset 0 0 18px rgb(255 255 255 / 0.55),
+                inset 0 1px 0 rgb(255 255 255 / 0.8),
+                0 6px 18px rgb(0 0 0 / 0.16);
+        }
+        .glass.is-bouncing {
+            animation: glass-bounce 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .dark .glass {
+            color: #fff;
+            box-shadow:
+                inset 0 1px 0 rgb(255 255 255 / 0.6),
+                inset 0 -1px 0 rgb(255 255 255 / 0.15),
+                inset 0 0 0 1px rgb(255 255 255 / 0.2),
+                0 10px 30px rgb(0 0 0 / 0.25);
+        }
+        .dark .glass:active,
+        .dark .glass.is-pressed {
+            box-shadow:
+                inset 0 0 22px rgb(255 255 255 / 0.45),
+                inset 0 1px 0 rgb(255 255 255 / 0.75),
+                0 4px 12px rgb(0 0 0 / 0.35);
+        }
+        .glass::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            background: radial-gradient(120% 70% at 25% 0%, rgb(255 255 255 / 0.35), transparent 55%);
+        }
+        .glass::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0.6);
+            background: radial-gradient(circle at var(--glow-x, 50%) var(--glow-y, 50%), rgb(255 255 255 / 0.72) 0%, rgb(255 255 255 / 0.25) 45%, transparent 72%);
+            transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .glass.is-pressed::after,
+        .glass.is-bouncing::after {
+            opacity: 1;
+            transform: scale(1.35);
+        }
+
+        /* Glass button for non-header buttons */
+        .glass-btn {
+            --tint: 255 255 255;
+            position: relative;
+            overflow: hidden;
+            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            padding: 0.75rem 1.5rem;
+            border: 1px solid rgb(255 255 255 / 0.45);
+            border-radius: 999px;
+            background: rgb(var(--tint) / 0.18);
+            -webkit-backdrop-filter: blur(12px) saturate(160%);
+            backdrop-filter: blur(12px) saturate(160%);
+            box-shadow:
+                inset 0 1px 0 rgb(255 255 255 / 0.6),
+                inset 0 -1px 0 rgb(0 0 0 / 0.1),
+                0 6px 20px rgb(0 0 0 / 0.18);
+            color: #111111;
+            font: 600 1rem/1.2 system-ui, sans-serif;
+            cursor: pointer;
+            transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 160ms ease, box-shadow 180ms ease;
+        }
+        .glass-btn::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            opacity: 0;
+            background: radial-gradient(80% 100% at var(--glow-x, 50%) var(--glow-y, 50%), rgb(255 255 255 / 0.55), transparent 65%);
+            transition: opacity 200ms ease;
+        }
+        .glass-btn:active::after,
+        .glass-btn.is-pressed::after {
+            opacity: 1;
+        }
+        .dark .glass-btn {
+            color: #fff;
+            text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+        }
+        .glass-btn.is-primary {
+            --tint: 194 65 12; /* Geviro orange accent (#C2410C) */
+            background: rgb(var(--tint) / 0.85);
+            color: #fff;
+            text-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+        }
+        @media (hover: hover) {
+            .glass-btn:hover { background: rgb(var(--tint) / 0.3); }
+            .glass-btn.is-primary:hover { background: rgb(var(--tint) / 0.95); }
+        }
+        .glass-btn:active,
+        .glass-btn.is-pressed {
+            box-shadow:
+                inset 0 0 24px rgb(255 255 255 / 0.55),
+                inset 0 1px 0 rgb(255 255 255 / 0.75),
+                0 8px 22px rgb(0 0 0 / 0.2);
+        }
+        .glass-btn.is-primary:active,
+        .glass-btn.is-primary.is-pressed {
+            box-shadow:
+                inset 0 0 26px rgb(255 215 180 / 0.65),
+                inset 0 1px 0 rgb(255 255 255 / 0.8),
+                0 2px 12px rgb(194 65 12 / 0.45);
+        }
+
+        /* Minimal FAQ Accordion */
+        details summary::-webkit-details-marker {
+            display: none;
+        }
+        details[open] .faq-icon {
+            transform: rotate(45deg);
+        }
+
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(150, 150, 150, 0.3);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(150, 150, 150, 0.5);
+        }
+    </style>
+</head>
+<body class="bg-[#FAFAFA] text-[#111111] dark:bg-[#0A0A0A] dark:text-[#F5F5F5] transition-colors duration-300 selection:bg-accent/20 selection:text-accent">
+
+    <!-- Pembungkus Fixed: Banner + Header -->
+    <div id="top-sticky" class="fixed top-0 left-0 right-0 z-50 w-full">
+        <div id="header-banner">
+            <div id="header-banner-content" class="w-full"></div>
+        </div>
+
+        <!-- Header Navigation -->
+        <header id="navbar" class="w-full border-b border-transparent transition-all duration-300">
+            <div class="max-w-6xl mx-auto px-6 sm:px-8 h-20 flex items-center justify-between">
+                <!-- Logo PNG + Badge Beta -->
+                <a href="#" class="flex items-center gap-2.5 group" aria-label="Geviro Beta">
+                    <img
+                        src="logo.png"
+                        onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                        alt="Geviro"
+                        width="2560"
+                        height="840"
+                        class="h-7 sm:h-8 w-auto object-contain invert dark:invert-0 transition-all duration-300 group-hover:opacity-80"
+                    >
+                    <span class="hidden text-xl font-semibold tracking-tight text-neutral-900 dark:text-white">Geviro</span>
+                    <span class="text-[10px] font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full bg-accent/10 text-accent border border-accent/20">Beta</span>
+                </a>
+
+                <!-- Desktop Nav -->
+                <nav class="hidden md:flex items-center gap-8 text-sm text-neutral-600 dark:text-neutral-400">
+                    <a href="#download" class="hover:text-black dark:hover:text-white transition-colors">Unduh</a>
+                    <a href="#features" class="hover:text-black dark:hover:text-white transition-colors">Fitur Manager</a>
+                    <a href="#changelog" class="hover:text-black dark:hover:text-white transition-colors">Catatan Rilis</a>
+                    <a href="#faq" class="hover:text-black dark:hover:text-white transition-colors">FAQ Beta</a>
+                </nav>
+
+                <!-- Right Controls -->
+                <div class="flex items-center gap-4">
+                    <!-- Theme Toggle -->
+                    <button id="theme-toggle" aria-label="Ganti mode gelap" class="glass p-2.5 text-neutral-600 dark:text-neutral-400">
+                        <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="4"></circle>
+                            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"></path>
+                        </svg>
+                        <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </button>
+
+                    <!-- CTA Button -->
+                    <a href="#download" class="glass hidden sm:inline-flex items-center justify-center px-5 py-2.5 text-xs font-medium tracking-wide">
+                        Unduh APK
+                    </a>
+
+                    <!-- Mobile Menu Toggle -->
+                    <button id="mobile-menu-btn" aria-label="Buka menu" aria-expanded="false" class="glass md:hidden w-10 h-10 flex flex-col items-end justify-center gap-1.5 px-2.5 text-neutral-800 dark:text-neutral-200">
+                        <span class="ham-line-1 block w-5 h-[1.5px] bg-current rounded-full transition-transform duration-300 origin-center"></span>
+                        <span class="ham-line-2 block w-3 h-[1.5px] bg-current rounded-full transition-all duration-300 origin-center"></span>
+                    </button>
+                </div>
+            </div>
+        </header>
+    </div>
+
+    <!-- Mobile Dropdown Navigation -->
+    <div id="mobile-menu" class="md:hidden fixed inset-0 top-20 z-40 bg-[#FAFAFA] dark:bg-[#0A0A0A] px-6 py-10 flex flex-col justify-between overflow-y-auto">
+        <nav class="flex flex-col divide-y divide-neutral-200 dark:divide-neutral-800 border-y border-neutral-200 dark:border-neutral-800">
+            <a href="#download" class="mobile-link py-5 flex items-center justify-between text-2xl font-medium tracking-tight text-neutral-900 dark:text-white hover:text-accent transition-colors">
+                <span>Unduh Manager</span>
+                <span class="text-xs font-normal text-neutral-400">01</span>
+            </a>
+            <a href="#features" class="mobile-link py-5 flex items-center justify-between text-2xl font-medium tracking-tight text-neutral-900 dark:text-white hover:text-accent transition-colors">
+                <span>Fitur Manager</span>
+                <span class="text-xs font-normal text-neutral-400">02</span>
+            </a>
+            <a href="#changelog" class="mobile-link py-5 flex items-center justify-between text-2xl font-medium tracking-tight text-neutral-900 dark:text-white hover:text-accent transition-colors">
+                <span>Catatan Rilis</span>
+                <span class="text-xs font-normal text-neutral-400">03</span>
+            </a>
+            <a href="#faq" class="mobile-link py-5 flex items-center justify-between text-2xl font-medium tracking-tight text-neutral-900 dark:text-white hover:text-accent transition-colors">
+                <span>FAQ Beta</span>
+                <span class="text-xs font-normal text-neutral-400">04</span>
+            </a>
+        </nav>
+
+        <div class="pt-6 space-y-4">
+            <a href="#download" class="mobile-link mobile-cta glass-btn is-primary inline-flex items-center justify-center w-full py-4 text-sm font-medium">
+                Unduh Geviro Beta Manager
+            </a>
+            <p class="text-center text-xs text-neutral-400">
+                Geviro Beta · Android 7+ · Tanpa Iklan
+            </p>
+        </div>
+    </div>
+
+    <main class="overflow-x-hidden">
+        <!-- Hero Section: Geviro Beta Manager -->
+        <section id="download" class="pt-16 pb-24 sm:pt-24 sm:pb-32 px-6 sm:px-8 overflow-x-clip transition-all duration-300">
+            <div class="max-w-6xl mx-auto">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-16 lg:gap-12 items-center">
+                    
+                    <!-- Left Copy -->
+                    <div class="lg:col-span-7 reveal active">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/50 mb-8">
+                            <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span>
+                            <span class="text-[11px] font-medium tracking-[0.16em] uppercase text-neutral-600 dark:text-neutral-400">Program Beta Terbuka · v0.9.2-beta</span>
+                        </div>
+
+                        <h1 class="text-5xl sm:text-6xl lg:text-[68px] font-medium tracking-tighter leading-[1.05] text-neutral-900 dark:text-white mb-6">
+                            Geviro Beta Manager.
+                        </h1>
+
+                        <p class="text-lg sm:text-xl text-neutral-500 dark:text-neutral-400 font-light leading-relaxed max-w-lg mb-10">
+                            Coba lebih awal Geviro dengan mesin pemrosesan <span class="text-neutral-900 dark:text-white font-medium">Rust</span>. Karena aplikasi utama belum memiliki <em>updater</em> bawaan, kamu bisa memakai Manager ini untuk memasang, memperbarui, dan melapor bug lebih praktis.
+                        </p>
+
+                        <div class="flex flex-wrap items-center gap-4">
+                            <button onclick="simulateDownload('Geviro-Beta-Manager-v0.9.2.apk')" class="glass-btn is-primary text-sm inline-flex items-center gap-2.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
+                                </svg>
+                                <span>Unduh Manager APK</span>
+                            </button>
+                            <a href="#changelog" class="glass-btn text-sm">
+                                Lihat Catatan Rilis
+                            </a>
+                        </div>
+
+                        <p class="mt-6 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 font-light">
+                            Mengalami kendala saat memasang di Android terbaru? Lihat
+                            <a href="/cara-instal" class="font-medium text-accent hover:underline underline-offset-4 transition-colors">panduan instalasi</a>
+                            di sini.
+                        </p>
+                    </div>
+
+                    <!-- Right File Card Mockup: Geviro Beta Manager -->
+                    <div class="lg:col-span-5 reveal active relative overflow-hidden sm:overflow-visible p-2 sm:p-0">
+                        <div class="ambient-glow pointer-events-none absolute inset-0 sm:-inset-6 bg-accent/10 dark:bg-accent/15 rounded-full blur-3xl -z-10"></div>
+
+                        <div class="w-full max-w-sm mx-auto lg:ml-auto rounded-3xl bg-white dark:bg-[#121212] border border-neutral-200/80 dark:border-neutral-800/80 p-6 shadow-sm hover-lift">
+                            <!-- Card Header -->
+                            <div class="flex items-center justify-between mb-6">
+                                <div class="w-12 h-12 rounded-2xl bg-neutral-100 dark:bg-neutral-800/80 border border-neutral-200/60 dark:border-neutral-700/60 flex items-center justify-center text-accent">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                                    </svg>
+                                </div>
+                                <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-accent/10 text-accent">
+                                    Terbaru · APK
+                                </span>
+                            </div>
+
+                            <!-- File Title & Metadata -->
+                            <div class="mb-6">
+                                <h3 class="text-lg font-medium text-neutral-900 dark:text-white leading-snug mb-1">
+                                    Geviro Beta Manager
+                                </h3>
+                                <p class="text-xs text-neutral-500 dark:text-neutral-400 font-mono">
+                                    Geviro-Beta-Manager-v0.9.2.apk
+                                </p>
+                            </div>
+
+                            <!-- Specs Grid -->
+                            <div class="grid grid-cols-2 gap-3 mb-6">
+                                <div class="p-3 rounded-2xl bg-neutral-50 dark:bg-[#1A1A1A] border border-neutral-100 dark:border-neutral-800">
+                                    <p class="text-[10px] uppercase tracking-wider text-neutral-400 mb-0.5">Versi</p>
+                                    <p class="text-sm font-medium text-neutral-900 dark:text-white">v0.9.2-beta</p>
+                                </div>
+                                <div class="p-3 rounded-2xl bg-neutral-50 dark:bg-[#1A1A1A] border border-neutral-100 dark:border-neutral-800">
+                                    <p class="text-[10px] uppercase tracking-wider text-neutral-400 mb-0.5">Ukuran</p>
+                                    <p class="text-sm font-medium text-neutral-900 dark:text-white">12.4 MB</p>
+                                </div>
+                                <div class="p-3 rounded-2xl bg-neutral-50 dark:bg-[#1A1A1A] border border-neutral-100 dark:border-neutral-800">
+                                    <p class="text-[10px] uppercase tracking-wider text-neutral-400 mb-0.5">Minimal OS</p>
+                                    <p class="text-sm font-medium text-neutral-900 dark:text-white">Android 7+</p>
+                                </div>
+                                <div class="p-3 rounded-2xl bg-neutral-50 dark:bg-[#1A1A1A] border border-neutral-100 dark:border-neutral-800">
+                                    <p class="text-[10px] uppercase tracking-wider text-neutral-400 mb-0.5">Arsitektur</p>
+                                    <p class="text-sm font-medium text-neutral-900 dark:text-white">Universal</p>
+                                </div>
+                            </div>
+
+                            <!-- SHA-256 Copy Box -->
+                            <div class="mb-6">
+                                <div class="flex items-center justify-between mb-1.5 px-1">
+                                    <span class="text-[10px] uppercase tracking-wider text-neutral-400">Checksum SHA-256</span>
+                                    <button onclick="copyChecksum('a8f4c2e19b7d...4e92f01c')" class="text-[11px] font-medium text-accent hover:underline">
+                                        Salin
+                                    </button>
+                                </div>
+                                <div class="px-3 py-2 rounded-xl bg-neutral-50 dark:bg-[#1A1A1A] border border-neutral-100 dark:border-neutral-800 font-mono text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                                    a8f4c2e19b7d6350c12a88e4f9b0d12a7e45f9c28104e92f01c
+                                </div>
+                            </div>
+
+                            <!-- Direct Download Button inside Card -->
+                            <button onclick="simulateDownload('Geviro-Beta-Manager-v0.9.2.apk')" class="w-full py-3 rounded-2xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 text-sm font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
+                                </svg>
+                                Unduh File (12.4 MB)
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Subtle Divider -->
+        <div class="max-w-6xl mx-auto px-6 sm:px-8">
+            <div class="h-px bg-neutral-200 dark:bg-neutral-800/80"></div>
+        </div>
+
+        <!-- Fitur Beta Manager -->
+        <section id="features" class="py-20 sm:py-24 px-6 sm:px-8">
+            <div class="max-w-6xl mx-auto reveal">
+                <div class="max-w-xl mb-12">
+                    <p class="text-xs font-medium tracking-[0.16em] uppercase text-accent mb-4">Fungsi Utama</p>
+                    <h2 class="text-3xl sm:text-4xl font-medium tracking-tight text-neutral-900 dark:text-white mb-4">
+                        Kenapa pakai Beta Manager?
+                    </h2>
+                    <p class="text-base text-neutral-500 dark:text-neutral-400 font-light leading-relaxed">
+                        Saat ini aplikasi utama Geviro belum memiliki fitur pembaruan (<em>updater</em>) di dalamnya. Manager ini hadir sebagai solusi sementara agar kamu tetap mudah mendapatkan build terbaru tanpa repot mengunduh manual.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="p-6 rounded-2xl bg-neutral-100/70 dark:bg-[#141414] border border-neutral-200/80 dark:border-neutral-800/80 hover-lift">
+                        <span class="text-[11px] font-medium tracking-widest uppercase text-neutral-400">01</span>
+                        <h3 class="text-base font-medium text-neutral-900 dark:text-white mt-2 mb-2">
+                            Pembaruan Otomatis
+                        </h3>
+                        <p class="text-sm text-neutral-500 dark:text-neutral-400 font-light leading-relaxed">
+                            Dapatkan notifikasi langsung setiap kali build Geviro Beta baru dirilis dan perbarui dengan sekali ketuk.
+                        </p>
+                    </div>
+
+                    <div class="p-6 rounded-2xl bg-neutral-100/70 dark:bg-[#141414] border border-neutral-200/80 dark:border-neutral-800/80 hover-lift">
+                        <span class="text-[11px] font-medium tracking-widest uppercase text-neutral-400">02</span>
+                        <h3 class="text-base font-medium text-neutral-900 dark:text-white mt-2 mb-2">
+                            Pilih Arsitektur Tepat
+                        </h3>
+                        <p class="text-sm text-neutral-500 dark:text-neutral-400 font-light leading-relaxed">
+                            Manager mendeteksi arsitektur CPU perangkatmu (arm64-v8a / armeabi-v7a) agar file yang diunduh selalu paling ringan.
+                        </p>
+                    </div>
+
+                    <div class="p-6 rounded-2xl bg-neutral-100/70 dark:bg-[#141414] border border-neutral-200/80 dark:border-neutral-800/80 hover-lift">
+                        <span class="text-[11px] font-medium tracking-widest uppercase text-neutral-400">03</span>
+                        <h3 class="text-base font-medium text-neutral-900 dark:text-white mt-2 mb-2">
+                            Laporan Bug Instan
+                        </h3>
+                        <p class="text-sm text-neutral-500 dark:text-neutral-400 font-light leading-relaxed">
+                            Kirim log error langsung ke GitHub Issues dengan satu tombol agar perbaikan bug mesin Rust bisa lebih cepat.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Subtle Divider -->
+        <div class="max-w-6xl mx-auto px-6 sm:px-8">
+            <div class="h-px bg-neutral-200 dark:bg-neutral-800/80"></div>
+        </div>
+
+        <!-- Catatan Rilis / Arsip Build -->
+        <section id="changelog" class="py-20 sm:py-24 px-6 sm:px-8">
+            <div class="max-w-4xl mx-auto reveal">
+                <div class="mb-12">
+                    <p class="text-xs font-medium tracking-[0.16em] uppercase text-accent mb-4">Catatan Rilis</p>
+                    <h2 class="text-3xl sm:text-4xl font-medium tracking-tight text-neutral-900 dark:text-white">
+                        Riwayat Versi Beta Manager.
+                    </h2>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- v0.9.2 -->
+                    <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#121212] border border-neutral-200/80 dark:border-neutral-800/80">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <div class="flex items-center gap-3">
+                                <span class="text-lg font-medium text-neutral-900 dark:text-white">v0.9.2-beta</span>
+                                <span class="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-accent/10 text-accent">Terbaru</span>
+                            </div>
+                            <span class="text-xs text-neutral-400">Desember 2026</span>
+                        </div>
+                        <ul class="space-y-2 text-sm text-neutral-500 dark:text-neutral-400 font-light list-disc list-inside">
+                            <li>Menambahkan verifikasi SHA-256 otomatis sebelum pemasangan APK.</li>
+                            <li>Dukungan deteksi awal untuk tema <strong class="font-medium text-neutral-800 dark:text-neutral-200">Geviro UI</strong> &amp; <strong class="font-medium text-neutral-800 dark:text-neutral-200">Material 3</strong>.</li>
+                            <li>Perbaikan masalah izin instalasi sumber tidak dikenal pada Android 14+.</li>
+                        </ul>
+                    </div>
+
+                    <!-- v0.9.0 -->
+                    <div class="p-6 sm:p-8 rounded-3xl bg-neutral-100/70 dark:bg-[#141414] border border-neutral-200/80 dark:border-neutral-800/80">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <span class="text-lg font-medium text-neutral-900 dark:text-white">v0.9.0-beta</span>
+                            <span class="text-xs text-neutral-400">November 2026</span>
+                        </div>
+                        <ul class="space-y-2 text-sm text-neutral-500 dark:text-neutral-400 font-light list-disc list-inside">
+                            <li>Rilis perdana Geviro Beta Manager untuk pengujian internal dan komunitas awal.</li>
+                            <li>Integrasi langsung dengan repositori build Rust.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Subtle Divider -->
+        <div class="max-w-6xl mx-auto px-6 sm:px-8">
+            <div class="h-px bg-neutral-200 dark:bg-neutral-800/80"></div>
+        </div>
+
+        <!-- FAQ Beta Section -->
+        <section id="faq" class="py-24 sm:py-28 px-6 sm:px-8">
+            <div class="max-w-3xl mx-auto reveal">
+                <div class="text-center mb-14">
+                    <p class="text-xs font-medium tracking-[0.16em] uppercase text-accent mb-4">FAQ Beta</p>
+                    <h2 class="text-3xl sm:text-4xl font-medium tracking-tight text-neutral-900 dark:text-white">
+                        Pertanyaan seputar versi Beta.
+                    </h2>
+                </div>
+
+                <div class="divide-y divide-neutral-200 dark:divide-neutral-800 border-y border-neutral-200 dark:border-neutral-800">
+                    <!-- FAQ 1: Alasan masih pakai Manager -->
+                    <details class="group py-6" open>
+                        <summary class="flex items-center justify-between gap-4 cursor-pointer list-none text-left">
+                            <span class="text-base sm:text-lg font-medium text-neutral-900 dark:text-white">Kenapa Geviro masih pakai Beta Manager?</span>
+                            <span class="faq-icon flex-shrink-0 w-6 h-6 flex items-center justify-center text-neutral-400 transition-transform duration-300">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14"/></svg>
+                            </span>
+                        </summary>
+                        <p class="mt-4 text-sm sm:text-base text-neutral-500 dark:text-neutral-400 font-light leading-relaxed">
+                            Karena aplikasi utama Geviro saat ini <strong class="font-medium text-neutral-800 dark:text-neutral-200">belum memiliki fitur pembaruan (<em>updater</em>) di dalamnya</strong>. Untuk sementara, <strong class="font-medium text-neutral-800 dark:text-neutral-200">Geviro Beta Manager</strong> digunakan agar kamu tetap bisa mengecek dan memasang versi beta terbaru dengan mudah.
+                        </p>
+                    </details>
+
+                    <details class="group py-6">
+                        <summary class="flex items-center justify-between gap-4 cursor-pointer list-none text-left">
+                            <span class="text-base sm:text-lg font-medium text-neutral-900 dark:text-white">Apakah Geviro Beta Manager aman dipasang?</span>
+                            <span class="faq-icon flex-shrink-0 w-6 h-6 flex items-center justify-center text-neutral-400 transition-transform duration-300">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14"/></svg>
+                            </span>
+                        </summary>
+                        <p class="mt-4 text-sm sm:text-base text-neutral-500 dark:text-neutral-400 font-light leading-relaxed">
+                            Ya. File dibangun secara transparan sebagai proyek sumber terbuka tanpa iklan atau pelacak. Kamu juga bisa mencocokkan nilai <strong class="font-medium text-neutral-800 dark:text-neutral-200">SHA-256</strong> yang tertera di halaman ini.
+                        </p>
+                    </details>
+
+                    <details class="group py-6">
+                        <summary class="flex items-center justify-between gap-4 cursor-pointer list-none text-left">
+                            <span class="text-base sm:text-lg font-medium text-neutral-900 dark:text-white">Apakah versi beta masih mengandung bug?</span>
+                            <span class="faq-icon flex-shrink-0 w-6 h-6 flex items-center justify-center text-neutral-400 transition-transform duration-300">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14"/></svg>
+                            </span>
+                        </summary>
+                        <p class="mt-4 text-sm sm:text-base text-neutral-500 dark:text-neutral-400 font-light leading-relaxed">
+                            Karena masih dalam tahap pengembangan aktif dengan mesin <strong class="font-medium text-neutral-800 dark:text-neutral-200">Rust</strong>, mungkin masih ditemukan beberapa kendala kecil. Gunakan fitur laporan bug di dalam Manager jika mengalaminya.
+                        </p>
+                    </details>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Minimal Footer -->
+    <footer class="border-t border-neutral-200 dark:border-neutral-800/80 py-12 px-6 sm:px-8">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-6 text-sm text-neutral-500 dark:text-neutral-400">
+                <a href="#" class="flex items-center" aria-label="Geviro">
+                    <img
+                        src="logo.png"
+                        onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                        alt="Geviro"
+                        width="2560"
+                        height="840"
+                        class="h-6 w-auto object-contain invert dark:invert-0 transition-all duration-300 hover:opacity-80"
+                    >
+                    <span class="hidden text-base font-semibold tracking-tight text-neutral-900 dark:text-white">Geviro Beta</span>
+                </a>
+
+                <nav class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-xs sm:text-sm max-w-md sm:max-w-none">
+                    <a href="#download" class="hover:text-black dark:hover:text-white transition-colors">Unduh</a>
+                    <a href="#features" class="hover:text-black dark:hover:text-white transition-colors">Fitur</a>
+                    <a href="#changelog" class="hover:text-black dark:hover:text-white transition-colors">Catatan Rilis</a>
+                    <a href="#faq" class="hover:text-black dark:hover:text-white transition-colors">FAQ</a>
+                </nav>
+
+                <p class="text-xs text-neutral-400">
+                    Hak Cipta © 2026 Geviro.
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Minimalist Inline Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-all duration-300 translate-y-2">
+        Notifikasi
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const topStickyEl = document.getElementById('top-sticky');
+            const mainEl = document.querySelector('main');
+            const mobileMenuEl = document.getElementById('mobile-menu');
+
+            const syncHeaderSpacing = () => {
+                if (!topStickyEl) return;
+                const height = topStickyEl.getBoundingClientRect().height;
+                if (mainEl) mainEl.style.paddingTop = `${height}px`;
+                if (mobileMenuEl) mobileMenuEl.style.top = `${height}px`;
+            };
+
+            syncHeaderSpacing();
+            window.addEventListener('resize', syncHeaderSpacing, { passive: true });
+            if (window.ResizeObserver && topStickyEl) {
+                new ResizeObserver(syncHeaderSpacing).observe(topStickyEl);
+            }
+
+            // Light / Dark Mode Toggle
+            const htmlEl = document.documentElement;
+            const themeToggle = document.getElementById('theme-toggle');
+            themeToggle.addEventListener('click', () => {
+                htmlEl.classList.toggle('dark');
+                localStorage.setItem('geviro-theme', htmlEl.classList.contains('dark') ? 'dark' : 'light');
+            });
+
+            // Sticky Header Scroll Effect
+            const navbar = document.getElementById('navbar');
+            const handleScroll = () => {
+                navbar.classList.toggle('scrolled', window.scrollY > 24);
+            };
+            window.addEventListener('scroll', handleScroll, { passive: true });
+            handleScroll();
+
+            // Mobile Menu Toggle
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const hamLine1 = mobileMenuBtn.querySelector('.ham-line-1');
+            const hamLine2 = mobileMenuBtn.querySelector('.ham-line-2');
+            let isMenuOpen = false;
+
+            const setMenuState = (isOpen) => {
+                isMenuOpen = isOpen;
+                mobileMenu.classList.toggle('is-open', isOpen);
+                mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
+                document.documentElement.classList.toggle('menu-open', isOpen);
+                document.body.classList.toggle('menu-open', isOpen);
+                if (isOpen) {
+                    hamLine1.style.transform = 'translateY(3.75px) rotate(45deg)';
+                    hamLine2.style.width = '1.25rem';
+                    hamLine2.style.transform = 'translateY(-3.75px) rotate(-45deg)';
+                } else {
+                    hamLine1.style.transform = '';
+                    hamLine2.style.width = '';
+                    hamLine2.style.transform = '';
+                }
+            };
+
+            mobileMenuBtn.addEventListener('click', () => setMenuState(!isMenuOpen));
+            document.querySelectorAll('.mobile-link').forEach(link => {
+                link.addEventListener('click', () => setMenuState(false));
+            });
+
+            // Intersection Observer for Reveal
+            const revealObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) entry.target.classList.add('active');
+                });
+            }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+            document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+            // Dynamic Inner Glow & Subtle Squish/Drag Physics
+            document.querySelectorAll('.glass, .glass-btn').forEach(btn => {
+                let isDragging = false;
+                let activePointerId = null;
+                let startX = 0, startY = 0, releaseTimer = null;
+
+                const updateGlow = (clientX, clientY) => {
+                    const rect = btn.getBoundingClientRect();
+                    const x = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+                    const y = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
+                    btn.style.setProperty('--glow-x', `${x}%`);
+                    btn.style.setProperty('--glow-y', `${y}%`);
+                };
+
+                const resetButton = () => {
+                    if (!isDragging) return;
+                    isDragging = false;
+                    activePointerId = null;
+                    btn.style.transform = '';
+                    btn.style.transition = '';
+                    clearTimeout(releaseTimer);
+                    if (btn.classList.contains('glass')) {
+                        btn.classList.remove('is-bouncing');
+                        void btn.offsetWidth;
+                        btn.classList.add('is-bouncing');
+                        releaseTimer = setTimeout(() => {
+                            btn.classList.remove('is-pressed', 'is-bouncing');
+                        }, 480);
+                    } else {
+                        btn.classList.remove('is-pressed');
+                    }
+                };
+
+                btn.addEventListener('pointerdown', (e) => {
+                    clearTimeout(releaseTimer);
+                    isDragging = true;
+                    activePointerId = e.pointerId;
+                    startX = e.clientX;
+                    startY = e.clientY;
+                    btn.classList.remove('is-bouncing');
+                    btn.classList.add('is-pressed');
+                    updateGlow(e.clientX, e.clientY);
+                    try { if (btn.setPointerCapture) btn.setPointerCapture(e.pointerId); } catch (_) {}
+                });
+
+                btn.addEventListener('pointermove', (e) => {
+                    if (!isDragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+                    updateGlow(e.clientX, e.clientY);
+                    const rawDx = e.clientX - startX;
+                    const rawDy = e.clientY - startY;
+                    if (Math.hypot(rawDx, rawDy) < 3) { btn.style.transform = ''; return; }
+                    const dx = Math.max(-12, Math.min(12, rawDx * 0.22));
+                    const dy = Math.max(-10, Math.min(10, rawDy * 0.22));
+                    const stretchX = 1 + Math.min(0.14, Math.abs(dx) * 0.012);
+                    const stretchY = 1 + Math.min(0.12, Math.abs(dy) * 0.012);
+                    btn.style.transition = 'none';
+                    btn.style.transform = `translate3d(${dx}px, ${dy}px, 0) scaleX(${stretchX}) scaleY(${stretchY})`;
+                });
+
+                btn.addEventListener('pointerup', resetButton);
+                btn.addEventListener('pointercancel', resetButton);
+                btn.addEventListener('lostpointercapture', resetButton);
+            });
+        });
+
+        // Toast Helper
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+            }, 3000);
+        }
+
+        // Simulate Download
+        function simulateDownload(filename) {
+            showToast(`Memulai unduhan: ${filename}`);
+        }
+
+        // Copy Checksum (using document.execCommand for iframe compatibility)
+        function copyChecksum(text) {
+            const tempInput = document.createElement('input');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast('Checksum SHA-256 disalin ke papan klip.');
+            } catch (err) {
+                showToast('Gagal menyalin checksum.');
+            }
+            document.body.removeChild(tempInput);
+        }
+    </script>
+</body>
+</html>
