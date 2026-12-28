@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cara menginstal aplikasi Android dengan cara baru — Geviro</title>
+<meta name="description" content="Langkah memasang aplikasi dari developer yang belum terverifikasi di Android.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script>
+try {
+  const t = localStorage.getItem('geviro-theme');
+  if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+} catch (e) {}
+</script>
+<style>
+:root{--bg:#FAFAFA;--card:#fff;--text:#111;--muted:#666;--line:#e5e5e5;--accent:#C2410C;color-scheme:light}
+.dark{--bg:#0A0A0A;--card:#121212;--text:#F5F5F5;--muted:#a3a3a3;--line:#262626;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:400 16px/1.7 Inter,system-ui,sans-serif}
+#top{position:sticky;top:0;z-index:10;background:var(--bg)}
+header,main,footer{max-width:680px;margin:auto;padding-inline:24px}
+header{height:72px;display:flex;align-items:center;justify-content:space-between}
+a{color:var(--accent)}
+.logo{color:var(--text);text-decoration:none;font-weight:500;font-size:18px}
+.logo::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:8px}
+button{font:inherit;font-size:13px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:8px 16px;cursor:pointer}
+main{padding-block:48px 64px}
+h1{font-size:clamp(34px,8vw,52px);font-weight:500;letter-spacing:-.04em;line-height:1.08;margin-bottom:20px}
+h2{font-size:24px;font-weight:500;letter-spacing:-.025em;margin:48px 0 16px}
+p{color:var(--muted)}
+ol.steps{list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:0 0 28px 52px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;border:1px solid var(--accent);color:var(--accent);display:grid;place-items:center;font-size:14px}
+ol.steps li:not(:last-child)::after{content:"";position:absolute;left:16px;top:36px;bottom:4px;width:1px;background:var(--line)}
+h3{font-size:17px;font-weight:600;line-height:1.5;margin-bottom:4px}
+.note{border:1px solid var(--accent);border-radius:16px;padding:18px 20px;margin-top:24px}
+pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;margin:12px 0;font-size:14px}
+footer{border-top:1px solid var(--line);padding-block:24px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="top">
+  <div id="banner"><script src="https://keepandroidopen.org/banner.js?size=minimal&animation=off&id=banner"></script></div>
+  <header>
+    <a class="logo" href="https://geviro.ardian-ap.my.id/">Geviro</a>
+    <button type="button" id="theme">Ganti tema</button>
+  </header>
+</div>
+
+<main>
+  <h1>Cara menginstal aplikasi Android dengan cara baru.</h1>
+  <p>Android sekarang memeriksa identitas developer. Kalau sebuah aplikasi diblokir karena developernya belum terverifikasi, kamu masih bisa memasangnya lewat “alur lanjutan”. Cukup disiapkan sekali, tapi ada masa tunggu 24 jam.</p>
+
+  <div class="note"><p><strong>Stop dulu</strong> kalau ada orang yang menelepon atau mendesak kamu buat menyalakan setelan ini. Itu pola penipuan.</p></div>
+
+  <h2>Lewat HP</h2>
+  <ol class="steps">
+    <li><h3>Aktifkan opsi pengembang</h3><p>Buka Setelan → Tentang ponsel, lalu ketuk “Nomor build” 7 kali. Di Xiaomi, ketuk “Versi OS”.</p></li>
+    <li><h3>Izinkan aplikasi belum terverifikasi</h3><p>Di Opsi pengembang, cari “Allow apps from unverified developers” dan nyalakan. Nama serta letak menunya bisa beda di tiap merek.</p></li>
+    <li><h3>Konfirmasi dan mulai ulang HP</h3><p>Jawab pertanyaan keamanannya, restart HP, lalu buka kunci lagi.</p></li>
+    <li><h3>Tunggu 24 jam</h3><p>Setelah itu, konfirmasi dengan sidik jari, wajah, atau PIN.</p></li>
+    <li><h3>Pilih durasi</h3><p>Izinkan selama 7 hari atau tanpa batas. Kalau izinnya mati, pembaruan aplikasi bisa gagal.</p></li>
+    <li><h3>Pasang APK</h3><p>Buka file APK. Saat muncul peringatan, ketuk “Tetap instal” atau “Install anyway”.</p></li>
+  </ol>
+
+  <h2>Lewat komputer (ADB), tanpa menunggu</h2>
+  <p>Nyalakan “Proses debug USB” di Opsi pengembang, sambungkan HP ke komputer yang sudah terpasang ADB, lalu jalankan:</p>
+  <pre><code>adb install nama-aplikasi.apk</code></pre>
+  <p>Setelah selesai, matikan lagi proses debug USB.</p>
+
+  <h2>Catatan</h2>
+  <p>Pasang hanya APK dari sumber yang kamu percaya. Aturan Android bisa berubah, jadi cek <a href="https://developer.android.com/developer-verification">halaman resmi verifikasi developer</a> kalau tampilannya berbeda.</p>
+</main>
+
+<footer>Hak Cipta © 2026 Geviro.</footer>
+
+<script>
+document.getElementById('theme').addEventListener('click', () => {
+  const dark = document.documentElement.classList.toggle('dark');
+  try { localStorage.setItem('geviro-theme', dark ? 'dark' : 'light'); } catch (e) {}
+});
+</script>
+</body>
+</html>
