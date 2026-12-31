@@ -1,8 +1,8 @@
 {
   "packageName": "com.geviro.app",
-  "latestVersionCode": 12,
-  "latestVersionName": "0.1.2-beta",
-  "releaseDate": "28 December 2026",
+  "latestVersionCode": 14,
+  "latestVersionName": "0.1.4-beta",
+  "releaseDate": "1 Januari 2026",
   "changelog": "• Perbaikan wakelock playback\n• Peningkatan UI Liquid Glass\n• Optimasi audio Rust engine",
   "apkUrl": "https://github.com/antoneeh10/geviro-beta/releases/download/v0.1.4-beta/geviro-0.1.4-beta.apk",
   "apkSizeMb": 24.5,
