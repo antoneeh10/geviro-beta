@@ -3,7 +3,7 @@
   "latestVersionCode": 14,
   "latestVersionName": "0.1.4-beta",
   "releaseDate": "1 Januari 2027",
-  "changelog": "• Perbaikan wakelock playback\n• Peningkatan UI Liquid Glass\n• Optimasi audio Rust engine",
+  "changelog": "• Menambahan fitur Ruang Bersama dan Ruang dengar\n• Peningkatan UI Liquid Glass\n• Menambahkan Chat Publik",
   "apkUrl": "https://github.com/antoneeh10/geviro-beta/releases/download/v0.1.4-beta/geviro-0.1.4-beta.apk",
   "apkSizeMb": 58.0,
   "minAndroidVersion": 24
