@@ -5,6 +5,6 @@
   "releaseDate": "2 Januari 2027",
   "changelog": "• Integrasi Spotify dan YouTube Music\n• Penambahan impor dan pengelolaan playlist\n• Dukungan pemutaran video\n• Penambahan pengaturan USB DAC\n• Penyempurnaan UI dan Dark Mode\n• Peningkatan Library, Riwayat, dan Ruang Dengar",
   "apkUrl": "https://github.com/antoneeh10/geviro-beta/releases/download/v0.1.6-beta/geviro-0.1.6-beta.apk",
-  "apkSizeMb": 47.9,
+  "apkSizeMb": 59.6,
   "minAndroidVersion": 24
 }
