@@ -1,10 +1,10 @@
 {
   "packageName": "com.geviro.music",
-  "latestVersionCode": 15,
-  "latestVersionName": "0.1.5-beta",
-  "releaseDate": "1 Januari 2027",
-  "changelog": "• Menambahan fitur Ruang Bersama dan Ruang dengar\n• Peningkatan UI Liquid Glass\n• Menambahkan Chat Publik",
-  "apkUrl": "https://github.com/antoneeh10/geviro-beta/releases/download/v0.1.5-beta/geviro-0.1.5-beta.apk",
+  "latestVersionCode": 16,
+  "latestVersionName": "0.1.6-beta",
+  "releaseDate": "2 Januari 2027",
+  "changelog": "• Integrasi Spotify dan YouTube Music\n• Penambahan impor dan pengelolaan playlist\n• Dukungan pemutaran video\n• Penambahan pengaturan USB DAC\n• Penyempurnaan UI dan Dark Mode\n• Peningkatan Library, Riwayat, dan Ruang Dengar",
+  "apkUrl": "https://github.com/antoneeh10/geviro-beta/releases/download/v0.1.6-beta/geviro-0.1.6-beta.apk",
   "apkSizeMb": 47.9,
   "minAndroidVersion": 24
 }
